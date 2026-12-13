@@ -1,0 +1,36 @@
+import os #connection for the OS (Linux and Ubuntu) 
+from pathlib import Path #for iterating, manipulating, reading routes as objects in a clear form
+from typing import List, Dict, Optional # adding type hints for inputs and outputs
+
+#Standard base directories where OpenFoam distributions are installed on Linux
+SEARCH_PATHS = [Path("/usr/lib/openfoam"), Path("/opt")] #giving the openfoam route object methods
+
+def get_installed_versions() -> List[Dict[str, str]]:
+    """
+    Scan standard Linux installation directories for available OpenFoam versions.
+    Returns a list of directories containing the version name,root path,
+    bashrc (used to source environment variables), and tutorials path.
+    """
+    versions = [] #created a list for storing openfoam versions
+
+    for base_path in SEARCH_PATHS:
+        #skip if the base directory does not exist on the user machine
+        if not base_path.exists() or not base_path.is_dir(): #if exist on the driver, and if a folder exist
+            continue
+
+        #iterate over subdirectories sorted alphabetically
+        for entry in sorted(base_path.iterdir()): #extracts what is inside base_path (sorted)
+            #check if folder name starts with 'openfoam' (case insensitive)
+            if entry.is_dir() and entry.name.lower().startswith("openfoam"):
+                bashrc_path = entry / "etc" / "bashrc"
+                tutorials_path = entry / "tutorials"
+
+                #a valid OpenFoam installation must have both etc/bashrc and tutorials/
+                if bashrc_path.exists() and tutorials_path.exists():
+                    versions.append({
+                        "name": entry.name,
+                        "root_path": str(entry),
+                        "bashrc_path": str(bashrc_path),
+                        "tutorials_path": str(tutorials_path),
+                    })
+    return versions
