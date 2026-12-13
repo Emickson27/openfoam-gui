@@ -46,3 +46,20 @@ def _resolve_tutorials_dir(version_name: str) -> Path:
             return Path(v["tutorials_path"])
 
     raise ValueError(f"OpenFoam version '{version_name}' not found on system")
+
+def get_tutorials_categories(version_name: str) -> List[str]:
+    """
+    Return a top-level tutorial categories inside TUTORIALS$
+    (e.g., 'basic', 'discreteMethods', 'finiteArea', 'combustion', 'electromagnetism', etc)
+
+    """
+    tutorials_dir = _resolve_tutorials_dir(version_name)
+
+    #Filter only visible directories (ignore hidden folders starting with '.')
+    categories = [
+        entry.name
+        for entry in sorted(tutorials_dir_iterdir())
+        if entry.is_dir() and not entry.name.startswith(".")
+    ]
+
+    return categories
