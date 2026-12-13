@@ -1,0 +1,20 @@
+cat <<'EOF'> .gitignore
+
+#python / backend
+backend/venv/
+__pychache__/
+*.py[cod]
+.env
+
+#node/ frontend
+frontend/node_modules/
+frontend/dist/
+
+#sims and temp archives
+workspace_runs/
+*.log
+
+#system and editor
+.DS_Store/
+.vscode/
+EOF
