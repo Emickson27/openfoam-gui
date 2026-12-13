@@ -34,3 +34,15 @@ def get_installed_versions() -> List[Dict[str, str]]:
                         "tutorials_path": str(tutorials_path),
                     })
     return versions
+
+def _resolve_tutorials_dir(version_name: str) -> Path:
+    """
+    Internal helper(prefixed with '_') that validates the requested version name
+    and returns its tutorials Path object. Raises ValueError if not found.
+    """
+
+    for v in get_installed_versions():
+        if v["name"] == version_name:
+            return Path(v["tutorials_path"])
+
+    raise ValueError(f"OpenFoam version '{version_name}' not found on system")
