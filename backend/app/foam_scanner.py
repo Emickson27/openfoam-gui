@@ -63,3 +63,26 @@ def get_tutorials_categories(version_name: str) -> List[str]:
     ]
 
     return categories
+
+def get_solvers_in_category(version_name: str, category: str) -> List[str]:
+    """
+    Return solver folder names inside a specific tutorial category
+    (e.g., 'PDRFoam', 'XiDyFoam', 'XiFoam' inside 'combustion')
+
+    """
+    tutorials_dir = _resolve_tutorials_dir(Version_name) #assigned tutorials root path
+
+    #.resolve() converts the path to its canonical absolute path(resolving '..')
+    category_dir = (tutorials_dir / category).resolve()
+
+    #security check: prevent path traversal attacks outside tutorials_dir
+    if not str(category_dir).startswith(str(tutorials_dir.resolve())) or not category_dir.is_dir():
+        raise ValueError(f"Invalid category '{category}'.")
+
+    solvers = [
+        entry.name
+        for entry in sorted(category_dir.iterdir())
+        if entry.is_dir() and not entry.name.startswith(".")
+    ]
+
+    return solvers
