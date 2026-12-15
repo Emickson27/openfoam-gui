@@ -133,4 +133,28 @@ def get_case_details(version_name: str, relative_case_path: str) -> Dict:
     tutorials_dir = _resolve_tutorials_dir(version_name)
     case_dir = (tutorials_dir / relative_case_path).resolve()
 
+    #security check: validate that case_dir is inside tutorials_dir
+    if not str(case_dir).startswith(str(tutorials_dir.resolve())) or not case_dir.is_dir():
+        raise ValueError(f"Invalid case path '{relative_case_path}'.")
+
+    # STEP 1: search for ReadMe in the case folder or its parent solver folder
+    readme_content: Optional[str] = None
+    readme_filename: Optional[str] = None
+
+    for search_dir in [case_dir, case_dir.parent]:
+        #checking that parent does not escape the tutorial_dir
+        if not str(search_dir).startswith(str(tutorials_dir.resolve())):
+            continue
+
+        for item in search_dir.iterdir():
+            if item.is_file() and item.name.upper.startswith("README"):
+                readme_filename = item.name
+                # errors = 'replace' prevents crashes if a README contains non-UTF8 symbols
+                readme_content = item.read_text(encoding= "utf-8", errors="replace")
+                break
+
+        #stop searching if already found a README in the inner case directory
+        if readme_content is not None:
+            break
+
     
