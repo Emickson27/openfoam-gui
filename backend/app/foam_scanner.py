@@ -58,7 +58,7 @@ def get_tutorials_categories(version_name: str) -> List[str]:
     #Filter only visible directories (ignore hidden folders starting with '.')
     categories = [
         entry.name
-        for entry in sorted(tutorials_dir_iterdir())
+        for entry in sorted(tutorials_dir.iterdir())
         if entry.is_dir() and not entry.name.startswith(".")
     ]
 
@@ -70,7 +70,7 @@ def get_solvers_in_category(version_name: str, category: str) -> List[str]:
     (e.g., 'PDRFoam', 'XiDyFoam', 'XiFoam' inside 'combustion')
 
     """
-    tutorials_dir = _resolve_tutorials_dir(Version_name) #assigned tutorials root path
+    tutorials_dir = _resolve_tutorials_dir(version_name) #assigned tutorials root path
 
     #.resolve() converts the path to its canonical absolute path(resolving '..')
     category_dir = (tutorials_dir / category).resolve()
@@ -121,3 +121,16 @@ def get_cases_in_solver(version_name: str, category: str, solver: str) -> List[D
             dirs.clear()
 
     return sorted(cases, key=lambda x: x["case_name"])
+
+def get_case_details(version_name: str, relative_case_path: str) -> Dict:
+    """
+    Inspect a specific tutorial case and return
+    1. Its ReadMe filetext content (if present in the case or solver folder)
+    2. A grouped dictionary of editable configuration files inside '0', 'constant', and 'system'
+
+    """
+
+    tutorials_dir = _resolve_tutorials_dir(version_name)
+    case_dir = (tutorials_dir / relative_case_path).resolve()
+
+    
