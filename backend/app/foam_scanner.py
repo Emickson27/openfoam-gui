@@ -86,3 +86,38 @@ def get_solvers_in_category(version_name: str, category: str) -> List[str]:
     ]
 
     return solvers
+
+def get_cases_in_solver(version_name: str, category: str, solver: str) -> List[Dict[str,str]]:
+    """
+    Recursively search inside a solver directory to find concrete runnable cases.
+    In OpenFoam, a valid case root is identified by the presence of 'system/controlDict'.
+
+    """
+
+    tutorials_dir = _resolve_tutorials_dir(version_name)
+    solver_dir = (tutorials_dir / category / solver).resolve()
+
+    #security check: ensure solver_dir stays strictly inside tuorials_dir
+    if not str(solver_dir).startswith(str(tutorials_dir.resolve())) or not solver_dir.is_dir():
+        raise ValueError(f"Invalid solver path '{category}/{solver}'.")
+
+    cases = []
+
+    # os.walk traverses the directory tree top-down:(current_folder, subfolders, files)
+    for root, dirs, _ in os.walk(solver_dir):
+        root_path = Path(root)
+
+        #check if this directory contains the mandatory OpenFoam control file
+        if (root_path / "system" / "controlDict").exists():
+            #calculate case name relative to the solver folder (e.g., 'cavity/cavity')
+            rel_path = root_path.relative_to(solver_dir)
+
+            cases.append({
+                "case_name": str(rel_path) if str(rel_path) != "." else solver,
+                "relative_path": str(root_path.relative_to(tutorials_dir)),
+            })
+
+            #clear 'dirs' in-place so os.walk does not descend into '0/', 'constant/', or 'system/'
+            dirs.clear()
+
+    return sorted(cases, key=lambda x: x["case_name"])
