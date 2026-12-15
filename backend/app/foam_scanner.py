@@ -104,17 +104,17 @@ def get_cases_in_solver(version_name: str, category: str, solver: str) -> List[D
     cases = []
 
     # os.walk traverses the directory tree top-down:(current_folder, subfolders, files)
-    for root, dirs, _ in os.walk(solver_dir):
-        root_path = Path(root)
+    for root, dirs, _ in os.walk(solver_dir): #folder, subfolder, files
+        root_path = Path(root) #the rooth path as an Object Path
 
         #check if this directory contains the mandatory OpenFoam control file
         if (root_path / "system" / "controlDict").exists():
             #calculate case name relative to the solver folder (e.g., 'cavity/cavity')
-            rel_path = root_path.relative_to(solver_dir)
+            rel_path = root_path.relative_to(solver_dir) # cuts everythig before the solver cases (just for user view)
 
             cases.append({
-                "case_name": str(rel_path) if str(rel_path) != "." else solver,
-                "relative_path": str(root_path.relative_to(tutorials_dir)),
+                "case_name": str(rel_path) if str(rel_path) != "." else solver, # if the system is found in the first subfolder chop just the case name
+                "relative_path": str(root_path.relative_to(tutorials_dir)), # cuts up to tutorials (for frontend send string back to API)
             })
 
             #clear 'dirs' in-place so os.walk does not descend into '0/', 'constant/', or 'system/'
