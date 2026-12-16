@@ -141,7 +141,7 @@ def get_case_details(version_name: str, relative_case_path: str) -> Dict:
     readme_content: Optional[str] = None
     readme_filename: Optional[str] = None
 
-    for search_dir in [case_dir, case_dir.parent]:
+    for search_dir in [case_dir, case_dir.parent, case_dir.parent.parent]:
         #checking that parent does not escape the tutorial_dir
         if not str(search_dir).startswith(str(tutorials_dir.resolve())):
             continue
