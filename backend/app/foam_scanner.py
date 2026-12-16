@@ -149,12 +149,43 @@ def get_case_details(version_name: str, relative_case_path: str) -> Dict:
         for item in search_dir.iterdir():
             if item.is_file() and item.name.upper.startswith("README"):
                 readme_filename = item.name
-                # errors = 'replace' prevents crashes if a README contains non-UTF8 symbols
+                #errors = 'replace' prevents crashes if a README contains non-UTF8 symbols
                 readme_content = item.read_text(encoding= "utf-8", errors="replace")
                 break
 
         #stop searching if already found a README in the inner case directory
         if readme_content is not None:
             break
+
+    # STEP 2: collect configuration files from standard OpenFoam subdirectories
+    config_files: Dict[str, List[Dict[str, str]]] = {}
+
+    # '0.orig' is used un tutorials as a backup of initial conditions before 'Allrun' executes
+    for folder_name in ["0", "0.orig", "constant", "system"]:
+        sub_dir = case_dir / folder_name
+
+        if sub_dir.exists() and sub_dir.is_dir():
+            files_list = []
+
+            #.rglob("*") recursively finds all the files inside the sub_dir and any nested subfolder
+            for f in sorted(sub_dir.rglob("*")):
+                #exclude binary/heavy mesh geometry files inside 'polyMesh'so the editor stays fast
+                if f.is_file() and "polyMesh" not in f.parts:
+                    files_list.append({
+                        "name": str(f.relative_to(sub_dir)),
+                        "relative_path": str(f.relative_to(case_dir)),
+                    })
+
+            if files_list:
+                config_files[folder_name] = files_list
+
+        return {
+            "case_path": relative_case_path,
+            "readme": {
+                "filename": readme_filename,
+                "content": readme_content,
+            },
+            "config_files": config_files,
+        }
 
     
