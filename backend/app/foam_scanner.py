@@ -47,7 +47,7 @@ def _resolve_tutorials_dir(version_name: str) -> Path:
 
     raise ValueError(f"OpenFoam version '{version_name}' not found on system")
 
-def get_tutorials_categories(version_name: str) -> List[str]:
+def get_tutorial_categories(version_name: str) -> List[str]:
     """
     Return a top-level tutorial categories inside TUTORIALS$
     (e.g., 'basic', 'discreteMethods', 'finiteArea', 'combustion', 'electromagnetism', etc)
@@ -179,13 +179,29 @@ def get_case_details(version_name: str, relative_case_path: str) -> Dict:
             if files_list:
                 config_files[folder_name] = files_list
 
-        return {
-            "case_path": relative_case_path,
-            "readme": {
-                "filename": readme_filename,
-                "content": readme_content,
-            },
-            "config_files": config_files,
-        }
+    return {
+        "case_path": relative_case_path,
+        "readme": {
+            "filename": readme_filename,
+            "content": readme_content,
+        },
+        "config_files": config_files,
+    }
+
+def read_tutorial_file(version_name: str, relative_case_path: str, file_rel_path: str)-> str:
+    """
+    Read and return the plain-text content of a specific configuration file
+    (e.g., 'system/controlDict' or '0/U') from a tutorial case.
+
+    """
+    tutorials_dir = _resolve_tutorials_dir(version_name)
+    target_file = (tutorials_dir / relative_case_path / file_rel_path).resolve()
+
+    #security check: ensure target_file is strictly inside tutorials_dir
+    if not str(target_file).startswith(str(tutorials_dir.resolve())) or not target_file.is_file():
+        raise ValueError(f"File not found: '{file_rel_path}'.")
+
+    return target_file.read_text(encoding="utf-8", errors="replace")
+
 
     
