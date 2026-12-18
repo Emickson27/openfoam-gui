@@ -24,3 +24,18 @@ def _ensure_workspace_root() -> Path:
     WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
     return WORKSPACE_ROOT
 
+def _resolve_workspace_dir(run_id: str) -> Path:
+    """
+    Internal helper that validates a run_id and returns its resolved Path
+    MUST be inside WORKSPACE.ROOT. To prevent path traversal
+    """
+    root = _ensure_workspace_root().resolve()
+    run_dir = (root / run_id ).resolve()
+
+    #security check: ensure run_dir is a child inside WORKSPACE_ROOT
+    if run_dir == root or not str(run_dir).startswith(str(root)) or not run_dir.is_dir():
+        raise ValueError(f"Workspace '{run_id}' not found")
+
+    return run_dir
+
+
