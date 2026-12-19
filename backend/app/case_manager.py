@@ -38,4 +38,66 @@ def _resolve_workspace_dir(run_id: str) -> Path:
 
     return run_dir
 
+def create_case_workspace(version_name: str, relative_case_path: str) -> Dict:
+    """
+    Clone an official OpenFoam tutorial into an isolated folder inside workspace_runs/
+    and save a metadata.json file tracking its OpenFoam version and bashrc path
+
+    """
+    # STEP 1: look up the requested OpenFoam version using foam_scanner
+    version_info = None
+    for v in get_installed_versions():
+        if v["name"] == version_name:
+            version_info = v
+            break
+
+    if version_info is None:
+        raise ValueError(f"OpenFoam version '{version_name}' not found on system")
+
+    tutorials_dir = Path(version_info["tutorials_path"]).resolve()
+    source_case_dir = (tutorials_dir / relative_case_path).resolve()
+
+    # STEP 2: ensure that source_case_dir stays inside tutorials_dir and is a real OpenFoam case
+    if not str(source_case_dir).startswith(str(tutorials_dir)) or not source_case_dir.is_dir():
+        raise ValueError(f"Invalid tutorial case path '{relative_case_path}'.")
+
+    if not (source_case_dir / "system" / "control_Dict").exists():
+        raise ValueError(f"'{relative_case_path}' is not valid OpenFoam case (missing system/controlDict).")
+
+    """
+    STEP 3: build a readable collision-proof run_id
+    (e.g., pitzDaily_20261216_194800_a4f2c1)
+
+    """
+    case_label = source_case_dir.name
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    short_uid = uuid.uuid4().hex[:6]
+    run_id = f"{case_label}_{timestamp}_{short_uid}"
+
+    dest_dir = _ensure_workspace_root() / run_id
+
+    """
+    STEP 4: copy the entire tutorial directory tree into workspace_runs/<run_id>/
+
+    """
+    shutil.copytree(source_case_dir, dest_dir) #copy everything inside 0 / constant/ system into dest_dir
+
+    """
+    STEP 5: write metadata.json for foam_runner; know which OpenFoam version to source
+
+    """
+    metadata = {
+        "run_id": run_id,
+        "case_name": case_label,
+        "source_case_path": relative_case_path,
+        "version_name": version_info["name"],
+        "bashrc_path": version_info["bashrc_path"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    metadata_file = dest_dir / METADATA_FILENAME # full pathto the new JSON file inside cloned workspace
+    metadata_file.write_text(json.dumps(metadata, indent=2)), encoding="utf-8"
+
+    return metadata
+
 
