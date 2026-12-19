@@ -100,4 +100,33 @@ def create_case_workspace(version_name: str, relative_case_path: str) -> Dict:
 
     return metadata
 
+def list_workspaces()-> List[Dict]:
+    """
+    Return a list of all created workspaces inside workspace_runs/,
+    sorted from newest to oldest based on 'created_at'
+
+    """
+    root = _ensure_workspace_root() # ensures exist
+    workspaces = []
+
+    for entry in root.iterdir(): # loop each item inside workspace_runs/
+        if not entry.is_dir():
+            continue
+
+        metadata_file = entry / METADATA_FILENAME # contructs the expected path
+        if metadata_file.is_file():
+            try:
+                # read the JSON file into Python string then parses Json string back to Python Dict
+                data = json.loads(metadata_file.read_text(encoding="utf-8"))
+                workspaces.append(data) #adds the dictionary to the results list
+            except json.JSONDecodeError:
+                #skip corrupted metadata files instead of crashing whole listing
+                continue
+
+    # sort workspace from newest to oldest by creation timestamp
+    return sorted(workspaces, key=lambda x: x.get("created_at", ""), reverse=TRUE) 
+
+
+
+
 
